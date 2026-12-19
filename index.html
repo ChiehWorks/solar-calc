@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
-<head>
+<head><!-- PUBLIC_TEMPLATE_START
+本檔是未設定的公開範本。正式站另行部署。部署前在私人環境填入全部雙大括號設定，
+核對網址和 LIFF 應用後再移除三個 PUBLIC_TEMPLATE 區段。勿將私密值提交至儲存庫。
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<!-- PUBLIC_TEMPLATE_END -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
@@ -15,7 +21,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="太陽能安裝評估工具 - 1分鐘產出專業光電報告">
     <meta property="og:description" content="輸入土地/屋頂面積，自動計算模組排版、發電量與投資回報。支援PDF匯出，太陽能開發商必備神器。">
-    <meta property="og:image" content="https://你的ZEABUR網域.zeabur.app/og-preview.jpg">
+    <meta property="og:image" content="{{PREVIEW_IMAGE}}">
 
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
@@ -50,7 +56,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50 text-slate-800"><!-- PUBLIC_TEMPLATE_START --><main lang="zh-Hant" style="padding:2rem;font:18px/1.6 sans-serif">此為原始碼範本，尚未連接服務。請從 LINE 官方帳號開啟正式版。</main><template><!-- PUBLIC_TEMPLATE_END -->
     <div id="root">
         <div style="height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #f8fafc;">
             <div style="width: 50px; height: 50px; border: 4px solid #e2e8f0; border-top: 4px solid #2563eb; border-radius: 50%; animation: spin 1s linear infinite;"></div>
@@ -141,7 +147,7 @@
             useEffect(() => {
                 const initLiff = async () => {
                     try {
-                        await liff.init({ liffId: "2009537146-fxWkjwBB" });
+                        await liff.init({ liffId: "{{LIFF_ID}}" });
                         if (liff.isLoggedIn()) {
                             const profile = await liff.getProfile();
                             setLineUserId(profile.userId);
@@ -162,7 +168,7 @@
             const fetchUserData = async (uid) => {
                 setIsFetchingUser(true);
                 try {
-                    const response = await fetch(`https://chiehworks-n8n.zeabur.app/webhook/solar-check`, {
+                    const response = await fetch(`{{LOOKUP_URL}}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ userId: uid })
@@ -311,6 +317,21 @@
 
             // 大幅修改：將產生 PDF 的邏輯改為傳送到後端寄信
             const generatePDF = async () => {
+                if (!lineUserId || !window.liff || !liff.isLoggedIn()) {
+                    alert("尚未確認 LINE 身分，請重新登入 LINE 後再寄送報告。");
+                    return;
+                }
+                try {
+                    const profile = await liff.getProfile();
+                    if (!profile.userId || profile.userId !== lineUserId) {
+                        alert("LINE 帳號已變更，請重新開啟案場評估後再寄送報告。");
+                        return;
+                    }
+                } catch {
+                    alert("未能確認 LINE 身分，請重新登入 LINE 後再寄送報告。");
+                    return;
+                }
+
                 // 防呆：確認 Email 有填寫
                 if (!clientInfo.email) {
                     alert("請輸入接收報告的 Email！");
@@ -361,13 +382,13 @@
                     const pdfBase64 = pdf.output('datauristring').split(',')[1];
 
                     // 3. 呼叫 n8n 扣點與寄送 API
-                    const n8nWebhookUrl = "https://chiehworks-n8n.zeabur.app/webhook/solar-deduct"; 
+                    const n8nWebhookUrl = "{{REPORT_URL}}"; 
                     
                     const response = await fetch(n8nWebhookUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ 
-                            userId: lineUserId || 'U547b18547fe5eee43874f8e7612d6253',
+                            userId: lineUserId,
                             pdfBase64: pdfBase64,
                             email: clientInfo.email,   // 傳送確認過的 Email 過去
                             clientName: clientInfo.name
@@ -456,7 +477,7 @@
                     <h3 className="text-yellow-800 font-bold text-lg mb-2">覺得這個工具好用嗎？</h3>
                     <p className="text-yellow-700 text-sm mb-4">伺服器維護與功能開發需要經費，歡迎小額贊助，支持我持續提供免費服務！</p>
                     <a 
-                        href="https://portaly.cc/chiehwrite/support" 
+                        href="{{DONATION_URL}}" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 px-8 rounded-full transition-colors shadow-sm hover:shadow-md hover:-translate-y-0.5 transform duration-200 mt-2"
@@ -693,8 +714,7 @@
                     </section>
                     
                     <footer className="w-full text-center py-6 mt-8 border-t border-slate-200 text-slate-500 text-sm no-print">
-                        <p>若發現計算錯誤或系統問題，歡迎來信告知：</p>
-                        <a href="mailto:chieh.leeyu@gmail.com" className="text-blue-600 hover:text-blue-800 hover:underline font-medium mt-1 inline-block">chieh.leeyu@gmail.com</a>
+                        <p>若發現計算錯誤或系統問題，請透過光電AI助理的 LINE 對話回報。</p>
                     </footer>
 
                     {showSunHoursModal && (
@@ -733,5 +753,5 @@
         const root = ReactDOM.createRoot(document.getElementById('root'));
         root.render(<App />);
     </script>
-</body>
+<!-- PUBLIC_TEMPLATE_START --></template><!-- PUBLIC_TEMPLATE_END --></body>
 </html>
